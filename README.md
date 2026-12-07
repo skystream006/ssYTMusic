@@ -70,6 +70,9 @@ and Android device verification are still needed.
 
 ## Player presentation
 
+The launcher icon uses metallic silver-gradient ssYTM lettering and a matching music note,
+with a red circular ring, border, and equalizer.
+
 The YouTube Music wordmark in the page is replaced with the bundled ssYTMusic logo, which is served
 to the WebView from a synthetic same-origin path instead of the network.
 
