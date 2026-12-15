@@ -11,6 +11,19 @@ import org.junit.Test;
 
 public class LoggingModeSettingsTest {
     @Test
+    public void debugShortcutAndPlaybackDiagnosticsFollowLoggingChanges() throws Exception {
+        String source = source("MainActivity");
+        assertTrue(source.contains("debugLogButton.setOnClickListener(v -> LogViewer.show(this))"));
+        String helper = source.substring(source.indexOf("private void updateDebugLogging()"),
+                source.indexOf("private void updateGestureLogging()"));
+        assertTrue(helper.contains("debugLogButton.setVisibility(Logger.isEnabled() ? View.VISIBLE : View.GONE)"));
+        assertTrue(helper.contains("playbackDiagnosticsScriptHandler.remove()"));
+        assertTrue(helper.contains("WebViewCompat.addDocumentStartJavaScript("));
+        assertTrue(helper.contains("webView.evaluateJavascript(playbackDiagnosticsScript(), null)"));
+        assertTrue(source.contains("\"window.__ssmusicPlaybackLoggingEnabled=\" + Logger.isEnabled()"));
+    }
+
+    @Test
     public void pageElementsStartCollapsedAndStillAllowManualToggling() throws Exception {
         String source = source("MainActivity");
         String section = source.substring(source.indexOf("TextView blockElementsButton ="),
@@ -64,9 +77,9 @@ public class LoggingModeSettingsTest {
         assertTrue(listener.contains("which == 1 ? Logger.Mode.REACTIVE : Logger.Mode.FULL"));
         assertTrue(listener.contains(".setNegativeButton(android.R.string.cancel, null)"));
         assertTrue(listener.contains("Logger.setEnabled(MainActivity.this, false);\n"
-                + "                updateGestureLogging();"));
+                + "                updateDebugLogging();"));
         assertTrue(listener.contains("which == 1 ? Logger.Mode.REACTIVE : Logger.Mode.FULL);\n"
-                + "                        updateGestureLogging();"));
+                + "                        updateDebugLogging();"));
     }
 
     @Test

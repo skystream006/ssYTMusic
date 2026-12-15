@@ -25,6 +25,7 @@ import android.view.Window;
 import android.view.WindowManager;
 import android.view.inputmethod.InputMethodManager;
 import android.webkit.CookieManager;
+import android.webkit.ConsoleMessage;
 import android.webkit.JavascriptInterface;
 import android.webkit.PermissionRequest;
 import android.webkit.WebBackForwardList;
@@ -903,6 +904,7 @@ public class MainActivity extends AppCompatActivity {
     private PlaybackWebView webView;
     private SettingsButton settingsButton;
     private ImageButton kidModeHomeButton;
+    private View debugLogButton;
     private View statsOverlay;
     private StatsMonitor statsMonitor;
     private AppUpdater appUpdater;
@@ -913,6 +915,8 @@ public class MainActivity extends AppCompatActivity {
     private String kidModeScript;
     private String compactPlayerScript;
     private String gestureDiagnosticsScript;
+    private String playbackDiagnosticsScript;
+    private ScriptHandler playbackDiagnosticsScriptHandler;
     private String pointerEventsScript;
     private ScriptHandler pageElementScriptHandler;
     private String pageElementScript;
@@ -988,7 +992,10 @@ public class MainActivity extends AppCompatActivity {
         });
         kidModeHomeButton = findViewById(R.id.kid_mode_home_button);
         kidModeHomeButton.setOnClickListener(v -> loadUrl(KidModeNavigation.LIBRARY_URL));
+        debugLogButton = findViewById(R.id.debug_log_button);
+        debugLogButton.setOnClickListener(v -> LogViewer.show(this));
         configureWebView();
+        updateDebugLogging();
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
             public void handleOnBackPressed() {
@@ -1029,6 +1036,7 @@ public class MainActivity extends AppCompatActivity {
         super.onResume();
         songRefreshHandler.removeCallbacks(backgroundSongCheck);
         appUpdater.onResume();
+        updateDebugLogging();
         webView.post(() -> {
             if (SiteScope.isPlaybackUrl(webView.getUrl())) {
                 webView.evaluateJavascript("(function(){"
@@ -1165,6 +1173,16 @@ public class MainActivity extends AppCompatActivity {
         webView.setWebViewClient(new MusicWebViewClient());
         webView.setWebChromeClient(new WebChromeClient() {
             @Override
+            public boolean onConsoleMessage(ConsoleMessage message) {
+                if (Logger.isEnabled()
+                        && message.message().startsWith("ssYTMusic playback diagnostics failed:")) {
+                    Logger.warn(TAG, message.message(), null);
+                    return true;
+                }
+                return super.onConsoleMessage(message);
+            }
+
+            @Override
             public void onPermissionRequest(PermissionRequest request) {
                 runOnUiThread(() -> grantWebPermissionsIfAllowed(request, true));
             }
@@ -1173,6 +1191,8 @@ public class MainActivity extends AppCompatActivity {
         if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
             Set<String> origins = new HashSet<>();
             origins.add("https://music.youtube.com");
+            playbackDiagnosticsScriptHandler = WebViewCompat.addDocumentStartJavaScript(
+                    webView, playbackDiagnosticsScript(), origins);
             WebViewCompat.addDocumentStartJavaScript(
                     webView, PORTRAIT_ORIENTATION_SCRIPT, origins);
             WebViewCompat.addDocumentStartJavaScript(
@@ -1257,6 +1277,41 @@ public class MainActivity extends AppCompatActivity {
             }
         }
         return pointerEventsScript;
+    }
+
+    private String playbackDiagnosticsScript() {
+        if (playbackDiagnosticsScript == null) {
+            try (InputStream input = getAssets().open("playback_diagnostics.js");
+                    ByteArrayOutputStream output = new ByteArrayOutputStream()) {
+                byte[] buffer = new byte[8192];
+                int count;
+                while ((count = input.read(buffer)) != -1) {
+                    output.write(buffer, 0, count);
+                }
+                playbackDiagnosticsScript = new String(output.toByteArray(), StandardCharsets.UTF_8);
+            } catch (IOException e) {
+                throw new IllegalStateException("Playback diagnostics script unavailable", e);
+            }
+        }
+        return "window.__ssmusicPlaybackLoggingEnabled=" + Logger.isEnabled() + ";"
+                + playbackDiagnosticsScript;
+    }
+
+    private void updateDebugLogging() {
+        debugLogButton.setVisibility(Logger.isEnabled() ? View.VISIBLE : View.GONE);
+        updateGestureLogging();
+        if (playbackDiagnosticsScriptHandler != null) {
+            playbackDiagnosticsScriptHandler.remove();
+            playbackDiagnosticsScriptHandler = null;
+        }
+        if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
+            playbackDiagnosticsScriptHandler = WebViewCompat.addDocumentStartJavaScript(
+                    webView, playbackDiagnosticsScript(),
+                    new HashSet<>(Arrays.asList("https://music.youtube.com")));
+        }
+        if (webView != null && SiteScope.isPlaybackUrl(webView.getUrl())) {
+            webView.evaluateJavascript(playbackDiagnosticsScript(), null);
+        }
     }
 
     private void updateGestureLogging() {
@@ -1435,7 +1490,7 @@ public class MainActivity extends AppCompatActivity {
             }
             if (!checked) {
                 Logger.setEnabled(MainActivity.this, false);
-                updateGestureLogging();
+                updateDebugLogging();
                 updateLoggingSummary(loggingSummary);
                 return;
             }
@@ -1446,7 +1501,7 @@ public class MainActivity extends AppCompatActivity {
                     .setItems(R.array.logging_modes, (dialog, which) -> {
                         Logger.enable(MainActivity.this,
                                 which == 1 ? Logger.Mode.REACTIVE : Logger.Mode.FULL);
-                        updateGestureLogging();
+                        updateDebugLogging();
                         loggingSwitch.setChecked(Logger.isEnabled());
                         updateLoggingSummary(loggingSummary);
                     })
@@ -1862,6 +1917,7 @@ public class MainActivity extends AppCompatActivity {
             return;
         }
         Logger.debug(TAG, "Injecting page scripts");
+        view.evaluateJavascript(playbackDiagnosticsScript(), null);
         view.evaluateJavascript(PORTRAIT_ORIENTATION_SCRIPT, null);
         view.evaluateJavascript(pageElementScript(), null);
         if (isKidModeEnabled()) {

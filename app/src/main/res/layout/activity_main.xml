@@ -60,6 +60,20 @@
         android:tint="#FFFFFF"
         android:visibility="gone" />
 
+    <Button
+        android:id="@+id/debug_log_button"
+        android:layout_width="wrap_content"
+        android:layout_height="48dp"
+        android:layout_gravity="bottom|start"
+        android:layout_marginStart="16dp"
+        android:layout_marginBottom="77dp"
+        android:minWidth="64dp"
+        android:background="@drawable/bg_settings_button"
+        android:text="@string/debug_log"
+        android:textColor="#FFFFFF"
+        android:contentDescription="@string/view_log"
+        android:visibility="gone" />
+
     <com.skystream.ssmusic.SettingsButton
         android:id="@+id/settings_button"
         android:layout_width="48dp"

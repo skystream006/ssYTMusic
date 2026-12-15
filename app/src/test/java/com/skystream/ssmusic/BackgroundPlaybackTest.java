@@ -82,6 +82,22 @@ public class BackgroundPlaybackTest {
     }
 
     @Test
+    public void syncAppliesIncomingStateBeforePublishingAndReusesActiveSession() throws IOException {
+        String service = source("PlaybackKeepAliveService");
+        String start = section(service, "public int onStartCommand(", "public void onTaskRemoved(");
+        int sync = start.indexOf("handleAction(intent, false)");
+        int publish = start.indexOf("mediaSession.setPlaybackState(");
+        assertTrue(sync >= 0);
+        assertTrue(publish > sync);
+        assertTrue(start.contains("if (!mediaSession.isActive()) {\n                mediaSession.setActive(true);"));
+        String activation = section(service, "private void activateMediaSession()",
+                "private void handleAction(");
+        assertTrue(activation.contains("if (mediaSession != null) {\n            return;"));
+        assertTrue(activation.indexOf("return;") < activation.indexOf("new MediaSession("));
+        assertFalse(activation.contains("mediaSession.setActive(true)"));
+    }
+
+    @Test
     public void duplicatePlaybackReportsStillDoNotRestartService() throws IOException {
         String activity = source("MainActivity");
         String update = section(activity, "private synchronized void updatePlaybackService(",
