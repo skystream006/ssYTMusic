@@ -54,10 +54,6 @@
                 || layoutState && layoutState !== 'PLAYER_PAGE_OPEN') {
             return null;
         }
-        if (page.closest('[hidden],[inert],[aria-hidden="true"]')
-                || browse.closest('[inert],[aria-hidden="true"]')) {
-            return null;
-        }
         return {layout: layout, page: page, bar: bar, browse: browse, media: media,
             player: player, pageState: pageState, layoutState: layoutState,
             rect: page.getBoundingClientRect()};
@@ -108,6 +104,8 @@
         var rect = candidate.rect;
         var barRect = candidate.bar.getBoundingClientRect();
         if (window.innerWidth <= 24 || window.innerHeight <= 0
+                || candidate.page.closest('[hidden],[inert],[aria-hidden="true"]')
+                || candidate.browse.closest('[inert],[aria-hidden="true"]')
                 || rect.width <= 0 || rect.height <= 0 || barRect.width <= 0 || barRect.height <= 0
                 || barRect.top <= 0 || barRect.bottom > window.innerHeight + 1
                 || getComputedStyle(candidate.page).display === 'none'
@@ -203,8 +201,8 @@
             expand();
             candidate = current();
         }
-        // Hidden/resizing WebViews can briefly have no usable bounds. Keep the last
-        // compact CSS until layout recovers, rather than exposing the full player.
+        // Hidden/resizing WebViews can briefly be restricted or have no usable bounds.
+        // Keep compact CSS until layout recovers, rather than exposing the full player.
         if (active && !present(candidate)) {
             if (!button.hidden) {
                 button.hidden = true;
@@ -325,6 +323,12 @@
         observer.observe(document, {childList: true, subtree: true, attributes: true,
             attributeFilter: ['player-ui-state', 'hidden', 'inert', 'aria-hidden', 'style', 'class']});
     }
+    function refresh() {
+        // Native resume can arrive without a browser pageshow event.
+        suspended = false;
+        observe();
+        update();
+    }
     ['yt-navigate-start', 'yt-navigate-finish', 'yt-page-data-updated', 'yt-player-video-changed']
         .forEach(function (name) { document.addEventListener(name, schedule, true); });
     ['fullscreenchange', 'webkitfullscreenchange'].forEach(function (name) {
@@ -348,12 +352,8 @@
         button.remove();
         controlsStyle.remove();
     }, true);
-    window.addEventListener('pageshow', function () {
-        suspended = false;
-        observe();
-        schedule();
-    }, true);
-    window.__ssmusicCompactPlayer = {compact: compact, minimize: minimize, expand: expand, refresh: schedule};
+    window.addEventListener('pageshow', refresh, true);
+    window.__ssmusicCompactPlayer = {compact: compact, minimize: minimize, expand: expand, refresh: refresh};
     observe();
     schedule();
 }());
