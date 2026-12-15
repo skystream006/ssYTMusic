@@ -428,6 +428,28 @@ public class MainActivity extends AppCompatActivity {
      */
     private static final long[] APP_LOGO_REINJECT_DELAYS_MS = {300L, 1000L, 2500L, 5000L};
 
+    static final String PORTRAIT_ORIENTATION_SCRIPT =
+            "(function(){"
+                    + "if(location.origin!=='https://music.youtube.com'||window!==window.top"
+                    + "||window.__ssmusicPortraitOrientationInstalled){return;}"
+                    + "window.__ssmusicPortraitOrientationInstalled=true;"
+                    + "var screen=window.screen;"
+                    + "var width=Math.min(screen.width,screen.height);"
+                    + "var height=Math.max(screen.width,screen.height);"
+                    + "var availWidth=Math.min(screen.availWidth,screen.availHeight);"
+                    + "var availHeight=Math.max(screen.availWidth,screen.availHeight);"
+                    + "function fixed(value){return {get:function(){return value;},configurable:true};}"
+                    + "Object.defineProperties(screen,{width:fixed(width),height:fixed(height),"
+                    + "availWidth:fixed(availWidth),availHeight:fixed(availHeight)});"
+                    + "Object.defineProperty(window,'orientation',fixed(0));"
+                    + "function stop(event){event.stopImmediatePropagation();}"
+                    + "window.addEventListener('orientationchange',stop,true);"
+                    + "if(screen.orientation){"
+                    + "Object.defineProperties(screen.orientation,{type:fixed('portrait-primary'),angle:fixed(0)});"
+                    + "screen.orientation.addEventListener('change',stop,true);"
+                    + "}"
+                    + "})()";
+
     // Treat unpaused-but-buffering media as active in fallback checks so app backgrounding
     // transitions do not briefly report paused and make notification controls oscillate.
     static final String BACKGROUND_PLAYBACK_SCRIPT =
@@ -1142,6 +1164,8 @@ public class MainActivity extends AppCompatActivity {
             Set<String> origins = new HashSet<>();
             origins.add("https://music.youtube.com");
             WebViewCompat.addDocumentStartJavaScript(
+                    webView, PORTRAIT_ORIENTATION_SCRIPT, origins);
+            WebViewCompat.addDocumentStartJavaScript(
                     webView, BACKGROUND_PLAYBACK_SCRIPT, origins);
             WebViewCompat.addDocumentStartJavaScript(
                     webView, AD_JSON_PRUNE_SCRIPT, origins);
@@ -1828,6 +1852,7 @@ public class MainActivity extends AppCompatActivity {
             return;
         }
         Logger.debug(TAG, "Injecting page scripts");
+        view.evaluateJavascript(PORTRAIT_ORIENTATION_SCRIPT, null);
         view.evaluateJavascript(pageElementScript(), null);
         if (isKidModeEnabled()) {
             view.evaluateJavascript(kidModeScript(), null);

@@ -157,7 +157,8 @@ public class CompactPlayerScriptTest {
         assertTrue(hide.contains("suspended = true"));
         assertTrue(hide.contains("observer.disconnect()"));
         assertTrue(hide.contains("if (!event.persisted) {\n            expand();"));
-        assertTrue(script.contains("suspended = false;\n        observe();\n        schedule();"));
+        assertTrue(script.contains("window.addEventListener('pageshow', refresh, true)"));
+        assertTrue(script.contains("suspended = false;\n        observe();\n        update();"));
     }
 
     @Test
@@ -169,7 +170,7 @@ public class CompactPlayerScriptTest {
         assertTrue(resume.contains("SiteScope.isPlaybackUrl(webView.getUrl())"));
         assertTrue(resume.contains("window.__ssmusicCompactPlayer.refresh()"));
         assertTrue(resume.contains("window.__ssmusicApplyVideoDisplay()"));
-        assertTrue(script().contains("refresh: schedule"));
+        assertTrue(script().contains("refresh: refresh"));
         assertFalse(resume.contains("injectPageScripts("));
         assertFalse(resume.contains("reload("));
         assertFalse(resume.contains("loadUrl("));
