@@ -47,6 +47,17 @@ public class PreferencesLayoutTest {
     }
 
     @Test
+    public void debugLogShortcutStartsHiddenAndClearsPlaybackControls() throws Exception {
+        Element button = findById(readResource("layout/activity_main.xml"), "debug_log_button");
+        assertEquals("gone", button.getAttributeNS(ANDROID, "visibility"));
+        assertEquals("bottom|start", button.getAttributeNS(ANDROID, "layout_gravity"));
+        assertEquals("77dp", button.getAttributeNS(ANDROID, "layout_marginBottom"));
+        assertEquals("48dp", button.getAttributeNS(ANDROID, "layout_height"));
+        assertEquals("@string/debug_log", button.getAttributeNS(ANDROID, "text"));
+        assertEquals("@string/view_log", button.getAttributeNS(ANDROID, "contentDescription"));
+    }
+
+    @Test
     public void kidModeHomeOverlaysUpperLeftWithAccessibleTouchTarget() throws Exception {
         Document layout = readResource("layout/activity_main.xml");
         Element button = findById(layout, "kid_mode_home_button");

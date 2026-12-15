@@ -167,6 +167,10 @@ The page's settings/menu buttons, navigation buttons, mini guide, search box, an
 tab are removed. Autoplay is switched off and its section hidden and disabled.
 Songs must be verified against the opened playlist, including when using notification
 controls or skipping tracks; radio mixes and standalone song links are not allowed.
+Briefly missing playlist metadata does not pause an already-verified track while its
+player, media element, source, and verified song identity remain unchanged. New sources,
+track changes, unknown song identities, or a different playlist still require verification.
+These checks never force playback to resume after a pause.
 
 Kid mode requires a current Android System WebView with document-start script support.
 It is an app-level restriction, not a device parental-control or explicit-content filter:
@@ -228,6 +232,18 @@ Logging is off by default. Turn on **Enable logging** directly in settings, then
 Both modes stay enabled until turned off and survive restarts; existing enabled installations
 continue with full logging. Canceling the choice leaves logging off. Turn logging off and on
 again to change mode.
+
+While logging is enabled, a native **Debug** button appears at the lower left above
+the playback controls. Tap it to open the existing log viewer directly; it disappears
+when logging is disabled. Choose **Full logging** when diagnosing intermittent pauses.
+
+Verbose playback diagnostics record media play/pause/load call stacks (script URLs
+redacted), playback/buffering/error events, media/source sequence numbers, ready/network
+state, buffered ranges, and throttled progress snapshots. Native media-session commands
+and sync state are logged alongside them to distinguish page calls, buffering, and
+external controls. These diagnostics do not resume playback or log raw media source URLs.
+Periodic notification updates are silent and only publish the newly synchronized
+playback state; an already-active media session is not reactivated on each update.
 
 Logging records app
 activity — lifecycle events, navigation, permission decisions, blocked ad requests, playback

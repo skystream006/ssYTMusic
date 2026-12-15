@@ -11,6 +11,7 @@
     var resetting = false;
     var scheduled = false;
     var changingAutoplay = false;
+    var verifiedPlayback = null;
     var nativePlay = HTMLMediaElement.prototype.play;
     var SONG_ROWS = 'ytmusic-playlist-shelf-renderer ytmusic-responsive-list-item-renderer';
     var HIDDEN = 'ytmusic-settings-button,#mini-guide,ytmusic-search-box,ytmusic-menu-renderer,#automix';
@@ -68,6 +69,7 @@
     window.__ssmusicResetKidPlaylist = function () {
         resetting = true;
         selected = null;
+        verifiedPlayback = null;
         remember();
         stopPlayback();
     };
@@ -178,10 +180,12 @@
 
     function canPlay() {
         if (!selected || !allowed(url(location.href))) {
+            verifiedPlayback = null;
             return false;
         }
         var page = url(location.href);
         if (page.pathname === '/playlist' && page.searchParams.get('list') !== selected.list) {
+            verifiedPlayback = null;
             return false;
         }
         try {
@@ -190,8 +194,29 @@
             var list = api && api.getPlaylistId && api.getPlaylistId();
             // The player, not a stale watch URL, identifies the media actually being played.
             // Two different member IDs are fine during a legitimate next-track transition.
-            return !!track && member(track.video_id) && list === selected.list;
+            if (!track || !member(track.video_id)) {
+                verifiedPlayback = null;
+                return false;
+            }
+            var media = api.querySelector('video,audio');
+            var source = media && (media.currentSrc || media.src);
+            if (list === selected.list) {
+                verifiedPlayback = {player: api, media: media, source: source,
+                    src: media && media.getAttribute('src'), id: track.video_id, list: list};
+                return true;
+            }
+            // Metadata refreshes can temporarily omit the playlist of the same verified stream.
+            if ((list === '' || list == null) && verifiedPlayback
+                    && verifiedPlayback.player === api && verifiedPlayback.media === media
+                    && verifiedPlayback.list === selected.list && verifiedPlayback.id === track.video_id
+                    && source && verifiedPlayback.source === source
+                    && verifiedPlayback.src === media.getAttribute('src')) {
+                return true;
+            }
+            verifiedPlayback = null;
+            return false;
         } catch (ignored) {
+            verifiedPlayback = null;
             return false;
         }
     }
@@ -222,7 +247,13 @@
     }
 
     ['play', 'playing', 'timeupdate', 'loadstart', 'loadedmetadata', 'durationchange', 'emptied'].forEach(function (name) {
-        document.addEventListener(name, enforcePlayback, true);
+        document.addEventListener(name, function (event) {
+            if (verifiedPlayback && event.target === verifiedPlayback.media
+                    && (event.type === 'loadstart' || event.type === 'emptied')) {
+                verifiedPlayback = null;
+            }
+            enforcePlayback();
+        }, true);
     });
 
     function canSkip(direction) {
@@ -424,7 +455,13 @@
     });
     ['yt-navigate-start', 'yt-navigate-finish', 'yt-page-data-updated', 'yt-player-video-changed']
         .forEach(function (name) {
-            document.addEventListener(name, function () { enforcePlayback(); schedule(); }, true);
+            document.addEventListener(name, function () {
+                if (name === 'yt-player-video-changed') {
+                    verifiedPlayback = null;
+                }
+                enforcePlayback();
+                schedule();
+            }, true);
         });
     new MutationObserver(function (changes) {
         // Pause invalid autoplay/src changes in the mutation microtask, before deferred UI work.

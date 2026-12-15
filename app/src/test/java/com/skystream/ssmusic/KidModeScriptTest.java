@@ -72,7 +72,8 @@ public class KidModeScriptTest {
         assertTrue(script.contains("'play', 'playing', 'timeupdate', 'loadstart', 'loadedmetadata'"));
         assertTrue(script.contains("api.getVideoData()"));
         assertTrue(script.contains("api.getPlaylistId()"));
-        assertTrue(script.contains("member(track.video_id) && list === selected.list"));
+        assertTrue(script.contains("!track || !member(track.video_id)"));
+        assertTrue(script.contains("if (list === selected.list)"));
         assertTrue(script.contains("target.closest('.next-button')"));
         assertTrue(script.contains("member(queue[index + direction])"));
         assertTrue(script.contains("event.stopImmediatePropagation()"));

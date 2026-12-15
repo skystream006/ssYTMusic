@@ -90,6 +90,14 @@ public class PlaybackKeepAliveService extends Service {
         try {
             activateMediaSession();
             handleAction(intent, false);
+            updateMediaMetadata();
+            mediaSession.setPlaybackState(playbackStateForCurrentState());
+            if (!mediaSession.isActive()) {
+                mediaSession.setActive(true);
+                Logger.event(TAG, "Media session activated");
+            }
+            Logger.debug(TAG, "Session sync token=" + startToken + " playing=" + playing
+                    + " positionMs=" + positionMs + " durationMs=" + durationMs);
             Notification notification = buildNotification();
             if (foreground) {
                 NotificationManager manager =
@@ -212,6 +220,8 @@ public class PlaybackKeepAliveService extends Service {
                 .setContentText(displayArtist())
                 .setContentIntent(pendingIntent)
                 .setCategory(Notification.CATEGORY_TRANSPORT)
+                .setOnlyAlertOnce(true)
+                .setPriority(Notification.PRIORITY_LOW)
                 .setVisibility(Notification.VISIBILITY_PUBLIC)
                 .setDeleteIntent(serviceIntent(ACTION_STOP, REQUEST_STOP))
                 .setOngoing(playing);
@@ -242,40 +252,43 @@ public class PlaybackKeepAliveService extends Service {
     }
 
     private void activateMediaSession() {
-        if (mediaSession == null) {
-            mediaSession = new MediaSession(this, "ssMusicPlayback");
-            mediaSession.setCallback(new MediaSession.Callback() {
-                @Override
-                public void onPlay() {
-                    handleMediaCommand(MainActivity.MEDIA_COMMAND_PLAY);
-                }
-
-                @Override
-                public void onPause() {
-                    handleMediaCommand(MainActivity.MEDIA_COMMAND_PAUSE);
-                }
-
-                @Override
-                public void onSkipToNext() {
-                    handleMediaCommand(MainActivity.MEDIA_COMMAND_NEXT);
-                }
-
-                @Override
-                public void onSkipToPrevious() {
-                    handleMediaCommand(MainActivity.MEDIA_COMMAND_PREVIOUS);
-                }
-
-                @Override
-                public void onSeekTo(long position) {
-                    positionMs = Math.max(0L, position);
-                    mediaSession.setPlaybackState(playbackStateForCurrentState());
-                    handleMediaCommand(MainActivity.MEDIA_COMMAND_SEEK, position);
-                }
-            });
+        if (mediaSession != null) {
+            return;
         }
-        updateMediaMetadata();
-        mediaSession.setPlaybackState(playbackStateForCurrentState());
-        mediaSession.setActive(true);
+        mediaSession = new MediaSession(this, "ssMusicPlayback");
+        mediaSession.setCallback(new MediaSession.Callback() {
+            @Override
+            public void onPlay() {
+                Logger.event(TAG, "MediaSession onPlay, reported playing=" + playing);
+                handleMediaCommand(MainActivity.MEDIA_COMMAND_PLAY);
+            }
+
+            @Override
+            public void onPause() {
+                Logger.event(TAG, "MediaSession onPause, reported playing=" + playing);
+                handleMediaCommand(MainActivity.MEDIA_COMMAND_PAUSE);
+            }
+
+            @Override
+            public void onSkipToNext() {
+                Logger.event(TAG, "MediaSession onSkipToNext");
+                handleMediaCommand(MainActivity.MEDIA_COMMAND_NEXT);
+            }
+
+            @Override
+            public void onSkipToPrevious() {
+                Logger.event(TAG, "MediaSession onSkipToPrevious");
+                handleMediaCommand(MainActivity.MEDIA_COMMAND_PREVIOUS);
+            }
+
+            @Override
+            public void onSeekTo(long position) {
+                Logger.event(TAG, "MediaSession onSeekTo " + position);
+                positionMs = Math.max(0L, position);
+                mediaSession.setPlaybackState(playbackStateForCurrentState());
+                handleMediaCommand(MainActivity.MEDIA_COMMAND_SEEK, position);
+            }
+        });
     }
 
     private void handleAction(Intent intent, boolean notify) {
@@ -310,7 +323,6 @@ public class PlaybackKeepAliveService extends Service {
             if (intent.hasExtra(EXTRA_SYNC_THUMBNAIL_URL)) {
                 setThumbnailUrl(intent.getStringExtra(EXTRA_SYNC_THUMBNAIL_URL));
             }
-            updateMediaMetadata();
             setPlaying(intent.hasExtra(EXTRA_SYNC_PLAYING)
                     ? intent.getBooleanExtra(EXTRA_SYNC_PLAYING, playing) : playing, notify);
         }
@@ -321,9 +333,6 @@ public class PlaybackKeepAliveService extends Service {
             Logger.event(TAG, "Notification playing state changed to " + value);
         }
         playing = value;
-        if (mediaSession != null) {
-            mediaSession.setPlaybackState(playbackStateForCurrentState());
-        }
         if (notify) {
             NotificationManager manager = getSystemService(NotificationManager.class);
             if (manager != null) {
@@ -562,6 +571,8 @@ public class PlaybackKeepAliveService extends Service {
                 CHANNEL_ID,
                 getString(R.string.playback_notification_channel),
                 NotificationManager.IMPORTANCE_LOW);
+        channel.setSound(null, null);
+        channel.enableVibration(false);
         NotificationManager manager = getSystemService(NotificationManager.class);
         if (manager != null) {
             manager.createNotificationChannel(channel);
