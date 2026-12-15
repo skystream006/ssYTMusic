@@ -17,9 +17,14 @@ ssYTMusic is a Chromium WebView-based Android app dedicated to YouTube Music. It
 System Back (button or gesture) and the settings Back button navigate through page history.
 When no previous page is available, they open Home (Library in Kid mode) instead of exiting the app.
 
-The app rotates normally with the device. The webpage keeps a portrait viewport and
-portrait orientation reporting; in landscape it is scaled to fit and centered, with
-space on either side. Native settings and controls rotate with the app.
+A fresh app open restores the last page and saved position without starting playback automatically.
+Tap Play to start listening. Explicit notification/media controls still work, and reopening the app
+does not interrupt music already playing in the background.
+
+The app rotates normally with the device. The webpage resizes to fill the available
+width and height in either orientation, without portrait scaling or side margins.
+YouTube Music's orientation APIs still report portrait. Native settings and controls
+rotate with the app.
 
 Hold the Settings button for **3 seconds** to hide it for **5 seconds**, after which it
 automatically reappears. A normal tap still opens Settings.
