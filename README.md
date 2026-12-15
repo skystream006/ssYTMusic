@@ -17,6 +17,8 @@ ssYTMusic is a Chromium WebView-based Android app dedicated to YouTube Music. It
 System Back (button or gesture) and the settings Back button navigate through page history.
 When no previous page is available, they open Home (Library in Kid mode) instead of exiting the app.
 
+On phones, the app stays in portrait even when the device is held in landscape.
+
 Hold the Settings button for **3 seconds** to hide it for **5 seconds**, after which it
 automatically reappears. A normal tap still opens Settings.
 
