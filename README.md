@@ -25,6 +25,10 @@ The app rotates normally with the device. The webpage resizes to fill the availa
 width and height in either orientation, without portrait scaling or side margins.
 YouTube Music's orientation APIs still report portrait. Native settings and controls
 rotate with the app.
+Orientation-only JavaScript media queries also stay in portrait so rotating or opening
+in landscape does not automatically make the media player fullscreen. Width/height
+media queries and responsive CSS still use the full available window; explicit fullscreen
+controls remain available.
 
 Hold the Settings button for **3 seconds** to hide it for **5 seconds**, after which it
 automatically reappears. A normal tap still opens Settings.
