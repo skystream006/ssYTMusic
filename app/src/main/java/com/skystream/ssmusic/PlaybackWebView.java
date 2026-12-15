@@ -27,35 +27,12 @@ public class PlaybackWebView extends WebView {
                 60 * density);
     }
 
-    static final class PortraitViewport {
-        final int width;
-        final int height;
-        final float scale;
-
-        PortraitViewport(int availableWidth, int availableHeight) {
-            width = Math.min(availableWidth, availableHeight);
-            height = Math.max(availableWidth, availableHeight);
-            scale = height == 0 ? 1f : (float) availableHeight / height;
-        }
-    }
-
     @Override
-    protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
-        if (MeasureSpec.getMode(widthMeasureSpec) == MeasureSpec.UNSPECIFIED
-                || MeasureSpec.getMode(heightMeasureSpec) == MeasureSpec.UNSPECIFIED) {
-            super.onMeasure(widthMeasureSpec, heightMeasureSpec);
-            return;
+    protected void onSizeChanged(int width, int height, int oldWidth, int oldHeight) {
+        if (mediaSwipe != null && (width != oldWidth || height != oldHeight)) {
+            cancelMediaSwipe("viewport resized");
         }
-        PortraitViewport viewport = new PortraitViewport(
-                MeasureSpec.getSize(widthMeasureSpec), MeasureSpec.getSize(heightMeasureSpec));
-        // Keep Chromium's viewport portrait; only the native view scales into landscape.
-        super.onMeasure(MeasureSpec.makeMeasureSpec(viewport.width, MeasureSpec.EXACTLY),
-                MeasureSpec.makeMeasureSpec(viewport.height, MeasureSpec.EXACTLY));
-        if (getScaleX() != viewport.scale || getScaleY() != viewport.scale) {
-            cancelMediaSwipe("viewport scale changed");
-        }
-        setScaleX(viewport.scale);
-        setScaleY(viewport.scale);
+        super.onSizeChanged(width, height, oldWidth, oldHeight);
     }
 
     void setMediaSwipesEnabled(boolean enabled) {
@@ -99,7 +76,7 @@ public class PlaybackWebView extends WebView {
             if (receivingSwipe) {
                 logSwipe("Native swipe start");
                 if (SiteScope.isPlaybackUrl(swipeUrl) && event.getPointerCount() == 1) {
-                    swipeToken = mediaSwipe.start(event.getX() * getScaleX(), event.getY() * getScaleY());
+                    swipeToken = mediaSwipe.start(event.getX(), event.getY());
                     checkMediaHit(event.getX(), event.getY(), swipeToken, swipeUrl);
                 } else {
                     cancelMediaSwipe("untrusted page or multiple pointers");
@@ -118,10 +95,9 @@ public class PlaybackWebView extends WebView {
             } else if (action == MotionEvent.ACTION_MOVE || action == MotionEvent.ACTION_UP) {
                 boolean awaitingHit = mediaSwipe.isAwaitingEligibility();
                 for (int i = 0; i < event.getHistorySize(); i++) {
-                    mediaSwipe.move(event.getHistoricalX(0, i) * getScaleX(),
-                            event.getHistoricalY(0, i) * getScaleY());
+                    mediaSwipe.move(event.getHistoricalX(0, i), event.getHistoricalY(0, i));
                 }
-                mediaSwipe.move(event.getX() * getScaleX(), event.getY() * getScaleY());
+                mediaSwipe.move(event.getX(), event.getY());
                 if (awaitingHit && !mediaSwipe.isAwaitingEligibility()) {
                     logSwipe("Native swipe passed to WebView: hit test unresolved at drag threshold");
                 }
@@ -235,8 +211,8 @@ public class PlaybackWebView extends WebView {
     }
 
     private void updateSwipeDrag() {
-        float width = (getWidth() - getPaddingLeft() - getPaddingRight()) * getScaleX();
-        float height = (getHeight() - getPaddingTop() - getPaddingBottom()) * getScaleY();
+        int width = getWidth() - getPaddingLeft() - getPaddingRight();
+        int height = getHeight() - getPaddingTop() - getPaddingBottom();
         if (width <= 0 || height <= 0) {
             cancelMediaSwipe("empty drag viewport");
             return;

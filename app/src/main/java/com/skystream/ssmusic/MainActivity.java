@@ -1139,7 +1139,7 @@ public class MainActivity extends AppCompatActivity {
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
         settings.setDatabaseEnabled(true);
-        settings.setMediaPlaybackRequiresUserGesture(false);
+        settings.setMediaPlaybackRequiresUserGesture(true);
         settings.setLoadWithOverviewMode(true);
         settings.setUseWideViewPort(true);
         settings.setUserAgentString(Preferences.userAgent(isDesktopMode()));
@@ -2199,7 +2199,13 @@ public class MainActivity extends AppCompatActivity {
                     + "}"
                     + "if(window.__ssmusicForceReport){window.__ssmusicForceReport();}})();";
         }
-        runOnUiThread(() -> webView.evaluateJavascript(script, null));
+        runOnUiThread(() -> {
+            if (command == MEDIA_COMMAND_PLAY || command == MEDIA_COMMAND_TOGGLE
+                    || command == MEDIA_COMMAND_NEXT || command == MEDIA_COMMAND_PREVIOUS) {
+                webView.getSettings().setMediaPlaybackRequiresUserGesture(false);
+            }
+            webView.evaluateJavascript(script, null);
+        });
     }
 
     private synchronized void updatePlaybackService(boolean playing) {

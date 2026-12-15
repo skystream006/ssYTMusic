@@ -28,6 +28,8 @@ async function open(t, screen, origin = 'https://music.youtube.com') {
     await page.route('**/*', route => route.fulfill({
         contentType: 'text/html',
         body: `<style>
+          html,body { margin:0; width:100%; height:100%; }
+          button { position:fixed; bottom:0; right:0; }
           @media (orientation:portrait) { body { --orientation:portrait; } }
           @media (orientation:landscape) { body { --orientation:landscape; } }
         </style>
@@ -55,6 +57,33 @@ test('site bootstrap, CSS, and screen APIs stay portrait on a landscape display'
             initial: 'portrait-primary', type: 'portrait-primary', angle: 0, legacy: 0,
             width: 400, height: 800, portrait: true, landscape: false, css: 'portrait'
         });
+        await page.getByRole('button', { name: 'Browse' }).click();
+        assert.equal(await page.evaluate(() => window.clicked), true);
+    }
+});
+
+test('resizing fills both window dimensions without changing portrait API reporting or reloading', async t => {
+    const page = await open(t, { width: 800, height: 400 });
+    await page.evaluate(() => { window.documentMarker = {}; });
+    for (const viewport of [{ width: 800, height: 400 }, { width: 400, height: 800 }]) {
+        await page.setViewportSize(viewport);
+        assert.deepEqual(await page.evaluate(() => {
+            const rect = document.body.getBoundingClientRect();
+            return {
+                width: rect.width, height: rect.height,
+                viewportWidth: innerWidth, viewportHeight: innerHeight,
+                type: screen.orientation.type, angle: screen.orientation.angle,
+                sameDocument: !!window.documentMarker
+            };
+        }), {
+            width: viewport.width, height: viewport.height,
+            viewportWidth: viewport.width, viewportHeight: viewport.height,
+            type: 'portrait-primary', angle: 0, sameDocument: true
+        });
+        const button = await page.getByRole('button', { name: 'Browse' }).boundingBox();
+        assert.ok(Math.abs(button.x + button.width - viewport.width) < 1);
+        assert.ok(Math.abs(button.y + button.height - viewport.height) < 1);
+        await page.evaluate(() => { window.clicked = false; });
         await page.getByRole('button', { name: 'Browse' }).click();
         assert.equal(await page.evaluate(() => window.clicked), true);
     }
