@@ -17,6 +17,7 @@ import java.lang.reflect.Method;
 import java.util.Deque;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 public class LoggerTest {
     @Rule
@@ -51,6 +52,26 @@ public class LoggerTest {
     @Test(expected = IOException.class)
     public void currentLogReportsReadErrors() throws IOException {
         Logger.readLogFile(temporaryFolder.getRoot());
+    }
+
+    @Test
+    public void clearRemovesQueuedEntriesAndBackupWithoutDroppingLaterWrites() throws Exception {
+        File log = new File(temporaryFolder.getRoot(), Logger.LOG_FILE_NAME);
+        File backup = temporaryFolder.newFile(Logger.LOG_BACKUP_FILE_NAME);
+        File pending = temporaryFolder.newFile(Logger.LOG_FILE_NAME + ReactiveLogFile.PENDING_SUFFIX);
+        CountDownLatch finished = new CountDownLatch(1);
+        AtomicBoolean cleared = new AtomicBoolean();
+
+        Logger.queueReactiveEntry(log, "before clear\n");
+        Logger.clearLogFiles(log, cleared::set);
+        Logger.queueReactiveEntry(log, "after clear\n");
+        Logger.readCurrentLog(null, (text, error) -> finished.countDown());
+
+        assertTrue(finished.await(5, TimeUnit.SECONDS));
+        assertTrue(cleared.get());
+        assertEquals("after clear\n", Logger.readLogFile(log));
+        assertFalse(backup.exists());
+        assertFalse(pending.exists());
     }
 
     @Test

@@ -1042,6 +1042,7 @@ public class MainActivity extends AppCompatActivity {
                 webView.evaluateJavascript("(function(){"
                         + "if(window.__ssmusicCompactPlayer){window.__ssmusicCompactPlayer.refresh();}"
                         + "if(window.__ssmusicApplyVideoDisplay){window.__ssmusicApplyVideoDisplay();}"
+                        + "if(window.__ssmusicRefreshPointerEvents){window.__ssmusicRefreshPointerEvents();}"
                         + "})()", null);
             }
         });
@@ -1794,9 +1795,13 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void clearLog() {
-        Logger.clear(this);
-        Logger.event(TAG, "Log cleared by user");
-        Toast.makeText(this, R.string.log_cleared, Toast.LENGTH_SHORT).show();
+        Logger.clear(this, cleared -> {
+            if (cleared) {
+                Logger.event(TAG, "Log cleared by user");
+            }
+            runOnUiThread(() -> Toast.makeText(this,
+                    cleared ? R.string.log_cleared : R.string.log_clear_failed, Toast.LENGTH_SHORT).show());
+        });
     }
 
     private void applyTheme(int theme) {
