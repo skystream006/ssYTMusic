@@ -2465,6 +2465,18 @@ public class MainActivity extends AppCompatActivity {
         }
 
         @Override
+        public void onPageCommitVisible(WebView view, String url) {
+            super.onPageCommitVisible(view, url);
+            if (SiteScope.isPlaybackUrl(url) && SiteScope.isPlaybackUrl(view.getUrl())) {
+                Logger.debug(TAG, "WebView first visible; installing touch support");
+                if (!isKidModeEnabled()) {
+                    view.evaluateJavascript(pointerEventsScript(), null);
+                }
+                view.evaluateJavascript(gestureDiagnosticsScript(), null);
+            }
+        }
+
+        @Override
         public void onPageFinished(WebView view, String url) {
             super.onPageFinished(view, url);
             Logger.event(TAG, "Page finished: " + url);

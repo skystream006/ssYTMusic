@@ -8,6 +8,7 @@
     var sequence = 0;
     var pending = 0;
     var bubbled = new WeakSet();
+    var lastShellSample = -Infinity;
 
     function enabled() {
         return window.__ssmusicGestureLoggingEnabled === true
@@ -39,12 +40,48 @@
         return result.join(' > ');
     }
 
-    function hitTest(x, y) {
+    function shellSnapshot() {
+        // Probe known page containers independently of hit testing, including disabled ones.
+        var selectors = ['body', 'ytmusic-app', 'ytmusic-app-layout', 'ytmusic-app-layout #layout',
+            'ytmusic-app-layout #content', 'ytmusic-browse-response', 'ytmusic-nav-bar'];
+        return ' ready=' + document.readyState + ' viewport=' + innerWidth + 'x' + innerHeight
+            + ' recovery=' + (window.__ssmusicDescribePointerRecovery
+                ? window.__ssmusicDescribePointerRecovery() : 'not-installed')
+            + ' shell=' + selectors.map(function (selector) {
+                var node = document.querySelector(selector);
+                if (!node) {
+                    return 'missing';
+                }
+                var style = getComputedStyle(node);
+                var inlinePointer = node.style.getPropertyValue('pointer-events');
+                var pointerAncestor = node.parentElement;
+                while (pointerAncestor && getComputedStyle(pointerAncestor).pointerEvents !== 'none') {
+                    pointerAncestor = pointerAncestor.parentElement;
+                }
+                return describe(node) + '[inlinePointer='
+                    + (inlinePointer === 'none' || inlinePointer === 'auto' ? inlinePointer
+                        : inlinePointer ? 'other' : 'unset')
+                    + ',pointerNoneAncestor='
+                    + (pointerAncestor ? pointerAncestor.localName.slice(0, 64) : 'none')
+                    + ',restrictedAncestor='
+                    + !!node.closest('[inert],[hidden],[aria-hidden="true"]')
+                    + ',overflow=' + style.overflowX + '/' + style.overflowY
+                    + ',contentVisibility=' + style.contentVisibility + ']';
+            }).join(' > ');
+    }
+
+    function hitTest(x, y, sampleShell) {
         var nodes = document.elementsFromPoint ? document.elementsFromPoint(x, y)
             : [document.elementFromPoint(x, y)];
+        var snapshot = '';
+        if (sampleShell && (!nodes[0] || nodes[0] === document.documentElement)
+                && performance.now() - lastShellSample >= 1000) {
+            lastShellSample = performance.now();
+            snapshot = shellSnapshot();
+        }
         return 'point=' + Math.round(x) + ',' + Math.round(y)
             + ' stack=' + nodes.slice(0, 4).map(describe).join(' > ')
-            + ' ancestors=' + ancestors(nodes[0]);
+            + ' ancestors=' + ancestors(nodes[0]) + snapshot;
     }
 
     window.__ssmusicGestureHitTest = function (fx, fy) {
@@ -56,7 +93,7 @@
         }
         var viewport = window.visualViewport;
         return hitTest((viewport ? viewport.offsetLeft : 0) + fx * (viewport ? viewport.width : innerWidth),
-            (viewport ? viewport.offsetTop : 0) + fy * (viewport ? viewport.height : innerHeight));
+            (viewport ? viewport.offsetTop : 0) + fy * (viewport ? viewport.height : innerHeight), true);
     };
 
     function capture(event) {

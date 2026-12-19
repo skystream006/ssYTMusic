@@ -12,7 +12,8 @@ import org.junit.Test;
 /** Structural guards for observational diagnostics; device testing verifies Chromium dispatch. */
 public class GestureDiagnosticsTest {
     private String read(String path) throws Exception {
-        return new String(Files.readAllBytes(Paths.get("src/" + path)), StandardCharsets.UTF_8);
+        return new String(Files.readAllBytes(Paths.get("src/" + path)), StandardCharsets.UTF_8)
+                .replace("\r\n", "\n");
     }
 
     private String script() throws Exception {
