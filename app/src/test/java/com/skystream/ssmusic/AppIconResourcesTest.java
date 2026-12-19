@@ -19,9 +19,37 @@ public class AppIconResourcesTest {
     @Test
     public void launcherIconsHaveDensitySpecificDimensions() throws Exception {
         for (int i = 0; i < DENSITIES.length; i++) {
-            for (String name : new String[]{"ic_launcher.png", "ic_launcher_round.png"}) {
-                readIcon("mipmap-" + DENSITIES[i] + "/" + name, LAUNCHER_SIZES[i]);
+            readIcon("mipmap-" + DENSITIES[i] + "/ic_launcher.png", LAUNCHER_SIZES[i]);
+        }
+    }
+
+    @Test
+    public void adaptiveLauncherArtworkFillsTheVisibleViewportWithoutUsingTheMotionBuffer() throws Exception {
+        int size = 432;
+        int inset = 72; // At 4x density the 108dp layer surrounds the 72dp viewport.
+        for (String layer : new String[]{"foreground", "monochrome"}) {
+            String path = "drawable-nodpi/ic_launcher_" + layer + ".png";
+            readIcon(path, size);
+            byte[] rgba = decodeRgba(path, size);
+            boolean monochrome = layer.equals("monochrome");
+            int left = size;
+            int right = -1;
+            for (int y = 0; y < size; y++) {
+                for (int x = 0; x < size; x++) {
+                    int offset = (y * size + x) * 4;
+                    boolean artwork = monochrome ? (rgba[offset + 3] & 0xFF) > 48
+                            : (rgba[offset] & 0xFF) > 48 || (rgba[offset + 1] & 0xFF) > 48
+                                    || (rgba[offset + 2] & 0xFF) > 48;
+                    if (artwork) {
+                        assertTrue(path + " artwork must stay inside the visible viewport",
+                                x >= inset && x < size - inset && y >= inset && y < size - inset);
+                        left = Math.min(left, x);
+                        right = Math.max(right, x);
+                    }
+                }
             }
+            assertTrue(path + " artwork must span most of the visible width",
+                    right - left + 1 >= 250);
         }
     }
 

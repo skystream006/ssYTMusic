@@ -84,7 +84,10 @@ and Android device verification are still needed.
 ## Player presentation
 
 The launcher icon uses metallic silver-gradient ssYTM lettering and a matching music note,
-with a red circular ring, border, and equalizer.
+with a red circular ring, border, and equalizer. Both standard and round launchers use the
+same adaptive icon on Android 8 and later, so the launcher applies its own shape without
+wrapping the artwork in a padded legacy badge. Android 13 and later also have a monochrome
+layer for themed icons. Older versions use density-specific bitmap fallbacks.
 
 The YouTube Music wordmark in the page is replaced with the bundled ssYTMusic logo, which is served
 to the WebView from a synthetic same-origin path instead of the network.
