@@ -12,7 +12,8 @@ import org.junit.Test;
 /** Structural regression checks; actual WebView hit testing still needs device verification. */
 public class PointerEventsScriptTest {
     private String read(String path) throws Exception {
-        return new String(Files.readAllBytes(Paths.get("src/" + path)), StandardCharsets.UTF_8);
+        return new String(Files.readAllBytes(Paths.get("src/" + path)), StandardCharsets.UTF_8)
+                .replace("\r\n", "\n");
     }
 
     private String script() throws Exception {
@@ -56,12 +57,11 @@ public class PointerEventsScriptTest {
     @Test
     public void repairsOnlyVisibleNoneValuesInAncestorOrderWithoutCrossingDisabledWrappers() throws Exception {
         String script = script();
-        assertTrue(script.contains("!node.isConnected || node.closest(restricted) || !visible(node)"));
+        assertTrue(script.contains("!node.isConnected || node.closest(restricted) || !hasVisibleStyle(node)"));
         assertTrue(script.contains("getComputedStyle(ancestor).pointerEvents === 'none'"));
         assertTrue(script.contains("return getComputedStyle(node).pointerEvents === 'none'"));
         assertTrue(script.contains("style.display === 'none' || style.visibility !== 'visible'"));
         assertTrue(script.contains("style.opacity === '0'"));
-        assertTrue(script.contains("return rect.width > 0 && rect.height > 0"));
         assertTrue(script.contains("node.style.setProperty('pointer-events', 'auto', 'important')"));
         assertTrue(script.indexOf("restore();") < script.indexOf("document.querySelectorAll(containers)"));
     }
@@ -78,7 +78,7 @@ public class PointerEventsScriptTest {
             assertTrue(guard, script.contains(guard));
         }
         assertTrue(script.contains("document.querySelectorAll(dialogs)).some(function (node)"));
-        assertTrue(script.contains("return visible(node, true)"));
+        assertTrue(script.contains("return rect.width > 0 && rect.height > 0 && hasVisibleStyle(node, true)"));
         assertTrue(script.contains("!includeTransparent && style.opacity === '0'"));
         assertTrue(script.contains("if (!suspended && !blocked())"));
         for (String forbidden : new String[]{"setAttribute(", "removeAttribute(", ".disabled =",
@@ -119,6 +119,10 @@ public class PointerEventsScriptTest {
         assertTrue(script.contains("clearTimeout(timer)"));
         assertTrue(script.contains("observer.disconnect();\n        restore();"));
         assertTrue(script.contains("suspended = false;\n        apply();"));
+        String activity = read("main/java/com/skystream/ssmusic/MainActivity.java");
+        String resume = activity.substring(activity.indexOf("protected void onResume()"),
+                activity.indexOf("public void onUserInteraction()"));
+        assertTrue(resume.contains("window.__ssmusicRefreshPointerEvents();"));
         assertFalse(script.contains("setInterval("));
         assertFalse(script.contains("requestAnimationFrame("));
     }

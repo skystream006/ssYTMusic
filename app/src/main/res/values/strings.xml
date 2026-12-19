@@ -133,6 +133,7 @@
     <string name="clear_log">Clear log</string>
     <string name="log_empty">No log entries recorded yet.</string>
     <string name="log_cleared">Log cleared.</string>
+    <string name="log_clear_failed">Unable to clear the log.</string>
     <string name="log_share_failed">Unable to share the log file.</string>
     <string name="log_share_title">ssYTMusic log</string>
     <string name="navigation">Navigation</string>

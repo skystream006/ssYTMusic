@@ -189,33 +189,28 @@ public final class Logger {
         }
     }
 
-    /**
-     * Deletes the current log and its backup. The deletion is queued behind pending writes,
-     * so it may complete shortly after this call returns.
-     */
-    public static void clear(Context context) {
-        Context target = context == null ? appContext : context.getApplicationContext();
-        if (target == null) {
-            return;
-        }
-        File directory = new File(target.getFilesDir(), LOG_DIRECTORY);
-        Runnable delete = () -> {
+    interface LogClearCallback {
+        void onClear(boolean cleared);
+    }
+
+    /** Deletes the current log and its backup after entries already queued on the writer. */
+    static void clear(Context context, LogClearCallback callback) {
+        clearLogFiles(logFile(context), callback);
+    }
+
+    static void clearLogFiles(File file, LogClearCallback callback) {
+        executeFileOperation(() -> {
+            boolean cleared = false;
             synchronized (FILE_LOCK) {
-                if (crashLoggingStarted) {
-                    return;
+                if (file != null && !crashLoggingStarted) {
+                    File directory = file.getParentFile();
+                    cleared = deleteLogFile(file);
+                    cleared &= deleteLogFile(new File(directory, LOG_BACKUP_FILE_NAME));
+                    cleared &= deleteLogFile(new File(directory, file.getName() + ReactiveLogFile.PENDING_SUFFIX));
                 }
-                deleteQuietly(new File(directory, LOG_FILE_NAME));
-                deleteQuietly(new File(directory, LOG_BACKUP_FILE_NAME));
-                deleteQuietly(new File(directory, LOG_FILE_NAME + ReactiveLogFile.PENDING_SUFFIX));
             }
-        };
-        // Delete on the writer thread so entries queued before the clear cannot be written
-        // into the new file afterwards.
-        try {
-            executeFileOperation(delete);
-        } catch (RuntimeException e) {
-            delete.run();
-        }
+            callback.onClear(cleared);
+        });
     }
 
     private static void write(String level, String tag, String message, Throwable throwable) {
@@ -350,7 +345,7 @@ public final class Logger {
             if (mode == Mode.REACTIVE) {
                 try {
                     ReactiveLogFile.append(file, entry);
-                    deleteQuietly(new File(directory, LOG_BACKUP_FILE_NAME));
+                    deleteLogFile(new File(directory, LOG_BACKUP_FILE_NAME));
                 } catch (IOException e) {
                     Log.w(LOGCAT_TAG, "Unable to write reactive log entry", e);
                 }
@@ -358,9 +353,9 @@ public final class Logger {
             }
             if (file.length() > LogFormat.MAX_FILE_BYTES) {
                 File backup = new File(directory, LOG_BACKUP_FILE_NAME);
-                deleteQuietly(backup);
+                deleteLogFile(backup);
                 if (!file.renameTo(backup)) {
-                    deleteQuietly(file);
+                    deleteLogFile(file);
                 }
             }
             try (Writer output = new OutputStreamWriter(
@@ -434,9 +429,11 @@ public final class Logger {
         crashHandlerInstalled = true;
     }
 
-    private static void deleteQuietly(File file) {
+    private static boolean deleteLogFile(File file) {
         if (file.exists() && !file.delete()) {
             Log.w(LOGCAT_TAG, "Unable to delete " + file.getName());
+            return false;
         }
+        return true;
     }
 }

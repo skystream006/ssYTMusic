@@ -22,7 +22,7 @@
     var timer = null;
     var suspended = false;
 
-    function visible(node, includeTransparent) {
+    function hasVisibleStyle(node, includeTransparent) {
         for (var ancestor = node; ancestor; ancestor = ancestor.parentElement) {
             var style = getComputedStyle(ancestor);
             if (style.display === 'none' || style.visibility !== 'visible'
@@ -30,8 +30,7 @@
                 return false;
             }
         }
-        var rect = node.getBoundingClientRect();
-        return rect.width > 0 && rect.height > 0;
+        return true;
     }
 
     function blocked() {
@@ -43,7 +42,8 @@
         }
         // An opening modal can still be transparent while it already blocks the page.
         return Array.from(document.querySelectorAll(dialogs)).some(function (node) {
-            return visible(node, true);
+            var rect = node.getBoundingClientRect();
+            return rect.width > 0 && rect.height > 0 && hasVisibleStyle(node, true);
         })
             || Array.from(document.querySelectorAll('video')).some(function (media) {
                 return media.webkitDisplayingFullscreen;
@@ -66,7 +66,8 @@
     }
 
     function eligible(node) {
-        if (!node.isConnected || node.closest(restricted) || !visible(node)) {
+        // Fixed or out-of-flow content can be visible even when its wrapper has no box.
+        if (!node.isConnected || node.closest(restricted) || !hasVisibleStyle(node)) {
             return false;
         }
         // Ancestors are visited first. Never cross a still-disabled, unhandled wrapper.
@@ -132,9 +133,11 @@
         observer.disconnect();
         restore();
     });
-    window.addEventListener('pageshow', function () {
+    function refresh() {
         suspended = false;
         apply();
-    });
+    }
+    window.addEventListener('pageshow', refresh);
+    window.__ssmusicRefreshPointerEvents = refresh;
     apply();
 }());

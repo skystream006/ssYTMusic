@@ -234,8 +234,9 @@ continue with full logging. Canceling the choice leaves logging off. Turn loggin
 again to change mode.
 
 While logging is enabled, a native **Debug** button appears at the lower left above
-the playback controls. Tap it to open the existing log viewer directly; it disappears
-when logging is disabled. Choose **Full logging** when diagnosing intermittent pauses.
+the playback controls. Tap it to open the log viewer directly, with **Refresh** and
+**Clear log** available without closing the viewer. The Debug button disappears when
+logging is disabled. Choose **Full logging** when diagnosing intermittent pauses.
 
 Verbose playback diagnostics record media play/pause/load call stacks (script URLs
 redacted), playback/buffering/error events, media/source sequence numbers, ready/network
@@ -252,9 +253,10 @@ control was clicked or unavailable), and uncaught exceptions. Every entry names 
 code, and warnings, errors, and crashes carry a full stack trace. Entries go to logcat and to
 a private log file (`files/logs/ssmusic.log`) managed by the selected mode. Use
 **View log** to open a scrollable, selectable text snapshot in the app, with **Refresh** to
-load newer entries. This also works with logging disabled for entries already saved. Use
-**Share log** to send the file to another app and **Clear log** to delete it. Because the log
-records visited YouTube Music URLs and track metadata, only share it with people you trust.
+load newer entries and **Clear log** to delete the saved log and its backup. This also works
+with logging disabled for entries already saved. Use **Share log** to send the file to another
+app. Because the log records visited YouTube Music URLs and track metadata, only share it
+with people you trust.
 
 To diagnose swipes, enable logging, reproduce the gesture, then open **View log**. Native
 touch reception and gesture rejection/cancellation are logged as well as completed actions,
