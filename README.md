@@ -270,6 +270,9 @@ An asynchronous native hit test and page event hit tests describe nearby element
 bounds, visibility, and pointer-event state to help identify blocking overlays. A missing
 window-bubble observation can indicate stopped propagation, but does not identify which
 handler stopped it; a handled native event does not prove that a page action succeeded.
+When the native hit test finds only the HTML root or no target, it also samples known page
+containers independently of hit testing, at most once per second. That snapshot reports
+viewport size, container styles and bounds, and whether the app's touch recovery was blocked.
 These diagnostics run only with logging enabled, omit page text, form values, IDs, classes,
 and URLs, and do not cancel or synthesize gestures. Move events are counted rather than
 logged individually.

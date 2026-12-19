@@ -30,6 +30,11 @@ public class PointerEventsScriptTest {
         assertTrue(injection.contains("if (!SiteScope.isPlaybackUrl(view.getUrl()))"));
         assertTrue(injection.contains("view.evaluateJavascript(AD_HIDING_SCRIPT, null);\n"
                 + "        view.evaluateJavascript(pointerEventsScript(), null);"));
+        String early = activity.substring(activity.indexOf("public void onPageCommitVisible("),
+                activity.indexOf("public void onPageFinished("));
+        assertTrue(early.contains("SiteScope.isPlaybackUrl(url) && SiteScope.isPlaybackUrl(view.getUrl())"));
+        assertTrue(early.contains("if (!isKidModeEnabled()) {\n"
+                + "                    view.evaluateJavascript(pointerEventsScript(), null);"));
         assertFalse(injection.contains("Logger.isEnabled()"));
         assertFalse(injection.contains("isDesktopMode"));
         assertFalse(script().contains("logDiagnostic"));
@@ -77,10 +82,10 @@ public class PointerEventsScriptTest {
                 "tp-yt-paper-dialog", "tp-yt-iron-overlay-backdrop"}) {
             assertTrue(guard, script.contains(guard));
         }
-        assertTrue(script.contains("document.querySelectorAll(dialogs)).some(function (node)"));
+        assertTrue(script.contains("document.querySelectorAll(dialogs)).find(function (node)"));
         assertTrue(script.contains("return rect.width > 0 && rect.height > 0 && hasVisibleStyle(node, true)"));
         assertTrue(script.contains("!includeTransparent && style.opacity === '0'"));
-        assertTrue(script.contains("if (!suspended && !blocked())"));
+        assertTrue(script.contains("lastBlock = suspended ? 'suspended' : blockingReason();"));
         for (String forbidden : new String[]{"setAttribute(", "removeAttribute(", ".disabled =",
                 ".hidden =", ".inert =", ".click(", "dispatchEvent(", "preventDefault(",
                 "stopPropagation(", "stopImmediatePropagation(", "touchstart", "pointerdown"}) {

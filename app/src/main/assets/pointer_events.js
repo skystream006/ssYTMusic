@@ -21,6 +21,7 @@
     var owned = new Map();
     var timer = null;
     var suspended = false;
+    var lastBlock = 'not-checked';
 
     function hasVisibleStyle(node, includeTransparent) {
         for (var ancestor = node; ancestor; ancestor = ancestor.parentElement) {
@@ -33,21 +34,31 @@
         return true;
     }
 
-    function blocked() {
-        if (window.__ssmusicKidModeInstalled || document.fullscreenElement
-                || document.webkitFullscreenElement
-                || document.querySelector('ytmusic-app-layout[player-ui-state="PLAYER_PAGE_OPEN"],'
-                    + 'ytmusic-player-page[player-ui-state="PLAYER_PAGE_OPEN"]')) {
-            return true;
+    function blockingReason() {
+        if (window.__ssmusicKidModeInstalled) {
+            return 'kid-mode';
         }
-        // An opening modal can still be transparent while it already blocks the page.
-        return Array.from(document.querySelectorAll(dialogs)).some(function (node) {
+        if (document.fullscreenElement || document.webkitFullscreenElement
+                || Array.from(document.querySelectorAll('video')).some(function (media) {
+                    return media.webkitDisplayingFullscreen;
+                })) {
+            return 'fullscreen';
+        }
+        if (document.querySelector('ytmusic-app-layout[player-ui-state="PLAYER_PAGE_OPEN"],'
+                + 'ytmusic-player-page[player-ui-state="PLAYER_PAGE_OPEN"]')) {
+            return 'expanded-player';
+        }
+        // An opening modal can still be transparent. Only a closed, click-through
+        // backdrop can be ignored even when it still has a visible box.
+        var dialog = Array.from(document.querySelectorAll(dialogs)).find(function (node) {
+            if (node.matches('tp-yt-iron-overlay-backdrop:not([opened])')
+                    && getComputedStyle(node).pointerEvents === 'none') {
+                return false;
+            }
             var rect = node.getBoundingClientRect();
             return rect.width > 0 && rect.height > 0 && hasVisibleStyle(node, true);
-        })
-            || Array.from(document.querySelectorAll('video')).some(function (media) {
-                return media.webkitDisplayingFullscreen;
-            });
+        });
+        return dialog ? 'dialog:' + dialog.localName.slice(0, 64) : '';
     }
 
     function restore() {
@@ -86,7 +97,8 @@
         try {
             // Recheck the site's cascade without our overrides, including inherited values.
             restore();
-            if (!suspended && !blocked()) {
+            lastBlock = suspended ? 'suspended' : blockingReason();
+            if (!lastBlock) {
                 document.querySelectorAll(containers).forEach(function (node) {
                     if (eligible(node)) {
                         owned.set(node, {
@@ -139,5 +151,8 @@
     }
     window.addEventListener('pageshow', refresh);
     window.__ssmusicRefreshPointerEvents = refresh;
+    window.__ssmusicDescribePointerRecovery = function () {
+        return (suspended ? 'suspended' : lastBlock || 'unblocked') + ',overrides=' + owned.size;
+    };
     apply();
 }());
