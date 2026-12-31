@@ -18,21 +18,26 @@ public class KidModePasswordDialogTest {
     }
 
     @Test
-    public void homeOverlayFollowsKidModeAtStartupAndAfterPasswordChanges() throws IOException {
+    public void bothHomeButtonsFollowKidModeAtStartupAndAfterPasswordChanges() throws IOException {
         String source = activity();
         String startup = source.substring(source.indexOf("protected void onCreate("),
                 source.indexOf("protected void onStart("));
         assertTrue(startup.contains("kidModeHomeButton = findViewById(R.id.kid_mode_home_button)"));
-        assertTrue(startup.contains(
-                "kidModeHomeButton.setOnClickListener(v -> loadUrl(KidModeNavigation.LIBRARY_URL))"));
+        assertTrue(startup.contains("openKidModeHome = v -> loadUrl(KidModeNavigation.LIBRARY_URL)"));
+        assertTrue(startup.contains("kidModeHomeButton.setOnClickListener(openKidModeHome)"));
+        assertTrue(startup.contains("nonOverlayHomeButton.setOnClickListener(openKidModeHome)"));
         assertTrue(startup.indexOf("kidModeHomeButton =") < startup.indexOf("configureWebView()"));
         String configuration = source.substring(source.indexOf("private void configureWebView("),
                 source.indexOf("private boolean isKidModeEnabled("));
         assertTrue(configuration.contains("updateKidModeScript()"));
         String update = source.substring(source.indexOf("private void updateKidModeScript("),
                 source.indexOf("private String urlFromIntent("));
-        assertTrue(update.contains(
-                "kidModeHomeButton.setVisibility(isKidModeEnabled() ? View.VISIBLE : View.GONE)"));
+        assertTrue(update.contains("updateKidModeHomeButtons()"));
+        String buttons = source.substring(source.indexOf("private void updateKidModeHomeButtons("),
+                source.indexOf("private void updateDebugShortcut("));
+        assertTrue(buttons.contains("boolean kidMode = isKidModeEnabled()"));
+        assertTrue(buttons.contains("kidModeHomeButton.setVisibility(kidMode && !disabled"));
+        assertTrue(buttons.contains("nonOverlayHomeButton.setVisibility(kidMode && disabled"));
         String completion = source.substring(source.indexOf("String result = verifier;"),
                 source.indexOf("private void setKidModePasswordBusy"));
         assertTrue(completion.indexOf("updateKidModeScript()") > completion.indexOf("if (!editor.commit())"));

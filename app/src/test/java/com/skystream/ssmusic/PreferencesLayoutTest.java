@@ -92,6 +92,27 @@ public class PreferencesLayoutTest {
     }
 
     @Test
+    public void overlaySwitchIsInMainSettingsAndReplacementControlsDoNotCoverWebsite()
+            throws Exception {
+        Document preferences = readResource("layout/dialog_preferences.xml");
+        Element toggle = findById(preferences, "disable_app_overlays_switch");
+        assertSame(preferences.getDocumentElement(), toggle.getParentNode());
+        assertEquals("@string/disable_app_overlays", toggle.getAttributeNS(ANDROID, "text"));
+
+        Document activity = readResource("layout/activity_main.xml");
+        Element webView = findById(activity, "webview");
+        Element controls = findById(activity, "non_overlay_controls");
+        Element column = (Element) webView.getParentNode();
+        assertSame(column, controls.getParentNode());
+        assertEquals("vertical", column.getAttributeNS(ANDROID, "orientation"));
+        assertEquals("1", webView.getAttributeNS(ANDROID, "layout_weight"));
+        assertEquals(Node.DOCUMENT_POSITION_FOLLOWING, webView.compareDocumentPosition(controls));
+        assertEquals("gone", controls.getAttributeNS(ANDROID, "visibility"));
+        assertSame(controls, findById(activity, "non_overlay_settings_button").getParentNode());
+        assertSame(controls, findById(activity, "non_overlay_home_button").getParentNode());
+    }
+
+    @Test
     public void musicServerControlsAreOutsideCollapsedSectionsAndStartLoggedOut() throws Exception {
         Document layout = readResource("layout/dialog_preferences.xml");
         Element panel = findById(layout, "music_server_panel");

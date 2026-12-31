@@ -3,6 +3,7 @@
 ssYTMusic is a Chromium WebView-based Android app dedicated to YouTube Music. It opens directly to `https://music.youtube.com/` with no address bar, keeps normal WebView cookies/history, blocks common ad and tracking requests, and provides an in-app settings panel for:
 
 - mobile or desktop user agent mode dropdown
+- a **Disable app overlays** switch for troubleshooting taps on the website
 - system, light, or dark app theme dropdown
 - video display default for showing the song thumbnail instead of available video
 - seven independent YouTube controls under **Block Page elements** (collapsed by default)
@@ -32,6 +33,12 @@ controls remain available.
 
 Hold the Settings button for **3 seconds** to hide it for **5 seconds**, after which it
 automatically reappears. A normal tap still opens Settings.
+
+If the website scrolls but taps are being intercepted, try **Disable app overlays** in Settings.
+It hides the native Stats for nerds panel and Debug shortcut, and moves Settings and Kid mode
+Home (when enabled) to a bar below the website. The switch is off by default, persists across
+app restarts, and applies without reloading the website. It does not hide YouTube Music's own
+dialogs or change playback controls. Debug logging and log actions remain available in Settings.
 
 **Advanced** contains Supported links first, followed by Kid mode, Diagnostics (Stats for nerds),
 and Enable logging with its log actions. **Advanced** and **Block Page elements** start collapsed

@@ -16,7 +16,11 @@ public class LoggingModeSettingsTest {
         assertTrue(source.contains("debugLogButton.setOnClickListener(v -> LogViewer.show(this))"));
         String helper = source.substring(source.indexOf("private void updateDebugLogging()"),
                 source.indexOf("private void updateGestureLogging()"));
-        assertTrue(helper.contains("debugLogButton.setVisibility(Logger.isEnabled() ? View.VISIBLE : View.GONE)"));
+        assertTrue(helper.contains("updateDebugShortcut();"));
+        String shortcut = source.substring(source.indexOf("private void updateDebugShortcut()"),
+                source.indexOf("private void updateStatsOverlay()"));
+        assertTrue(shortcut.contains("Logger.isEnabled() && !appOverlaysDisabled()"));
+        assertTrue(shortcut.contains("debugLogButton.setVisibility"));
         assertTrue(helper.contains("playbackDiagnosticsScriptHandler.remove()"));
         assertTrue(helper.contains("WebViewCompat.addDocumentStartJavaScript("));
         assertTrue(helper.contains("webView.evaluateJavascript(playbackDiagnosticsScript(), null)"));

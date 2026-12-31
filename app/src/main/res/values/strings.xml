@@ -51,6 +51,8 @@
     <string name="site_mode">Site mode</string>
     <string name="site_mode_mobile">Mobile site</string>
     <string name="site_mode_desktop">Desktop site</string>
+    <string name="disable_app_overlays">Disable app overlays</string>
+    <string name="disable_app_overlays_summary">Move Settings and Kid mode Home below the website and hide the Stats for nerds panel and Debug shortcut.</string>
     <string-array name="theme_options">
         <item>@string/theme_system</item>
         <item>@string/theme_light</item>

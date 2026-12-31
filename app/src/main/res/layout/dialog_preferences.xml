@@ -58,6 +58,21 @@
             android:spinnerMode="dropdown" />
     </LinearLayout>
 
+    <Switch
+        android:id="@+id/disable_app_overlays_switch"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:minHeight="48dp"
+        android:text="@string/disable_app_overlays"
+        tools:ignore="UseSwitchCompatOrMaterialXml" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/disable_app_overlays_summary"
+        android:textColor="?android:attr/textColorSecondary"
+        android:textSize="12sp" />
+
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
