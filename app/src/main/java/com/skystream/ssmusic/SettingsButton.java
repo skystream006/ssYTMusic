@@ -12,6 +12,7 @@ import androidx.appcompat.widget.AppCompatImageButton;
 
 public final class SettingsButton extends AppCompatImageButton {
     private final Handler handler = new Handler(Looper.getMainLooper());
+    private boolean hiddenByPreference;
     private final SettingsButtonHold hold = new SettingsButtonHold(
             new SettingsButtonHold.Scheduler() {
                 @Override
@@ -27,10 +28,24 @@ public final class SettingsButton extends AppCompatImageButton {
                 cancelPendingInputEvents();
                 setPressed(false);
                 setVisibility(View.INVISIBLE);
-            }, () -> setVisibility(View.VISIBLE));
+            }, () -> {
+                if (getVisibility() == View.INVISIBLE) {
+                    setVisibility(View.VISIBLE);
+                }
+            });
 
     public SettingsButton(Context context, AttributeSet attributes) {
         super(context, attributes);
+    }
+
+    void setHiddenByPreference(boolean hidden) {
+        hiddenByPreference = hidden;
+        if (hidden) {
+            setVisibility(View.GONE);
+            hold.reset();
+        } else {
+            setVisibility(hold.isHidden() ? View.INVISIBLE : View.VISIBLE);
+        }
     }
 
     @Override

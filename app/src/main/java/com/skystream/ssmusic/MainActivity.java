@@ -83,6 +83,7 @@ public class MainActivity extends AppCompatActivity {
     private static final String PREFS_NAME = Logger.PREFS_NAME;
     private static final String KEY_THEME = "theme";
     private static final String KEY_DESKTOP_MODE = "desktop_mode";
+    private static final String KEY_DISABLE_APP_OVERLAYS = "disable_app_overlays";
     private static final String KEY_LAST_URL = "last_url";
     private static final String KEY_LAST_POSITION_URL = "last_position_url";
     private static final String KEY_LAST_POSITION_SECONDS = "last_position_seconds";
@@ -903,6 +904,8 @@ public class MainActivity extends AppCompatActivity {
 
     private PlaybackWebView webView;
     private SettingsButton settingsButton;
+    private View nonOverlayControls;
+    private View nonOverlayHomeButton;
     private ImageButton kidModeHomeButton;
     private View debugLogButton;
     private View statsOverlay;
@@ -984,18 +987,24 @@ public class MainActivity extends AppCompatActivity {
         statsMonitor = new StatsMonitor(this, findViewById(R.id.stats_values));
         appUpdater = new AppUpdater(this);
         musicServerPreferences = new MusicServerPreferences(this, webView);
-        setStatsForNerdsEnabled(preferences.getBoolean(KEY_STATS_FOR_NERDS, false));
         settingsButton = findViewById(R.id.settings_button);
-        settingsButton.setOnClickListener(v -> {
+        nonOverlayControls = findViewById(R.id.non_overlay_controls);
+        nonOverlayHomeButton = findViewById(R.id.non_overlay_home_button);
+        View.OnClickListener openSettings = v -> {
             Logger.event(TAG, "Settings panel opened");
             showPreferences();
-        });
+        };
+        settingsButton.setOnClickListener(openSettings);
+        findViewById(R.id.non_overlay_settings_button).setOnClickListener(openSettings);
         kidModeHomeButton = findViewById(R.id.kid_mode_home_button);
-        kidModeHomeButton.setOnClickListener(v -> loadUrl(KidModeNavigation.LIBRARY_URL));
+        View.OnClickListener openKidModeHome = v -> loadUrl(KidModeNavigation.LIBRARY_URL);
+        kidModeHomeButton.setOnClickListener(openKidModeHome);
+        nonOverlayHomeButton.setOnClickListener(openKidModeHome);
         debugLogButton = findViewById(R.id.debug_log_button);
         debugLogButton.setOnClickListener(v -> LogViewer.show(this));
         configureWebView();
         updateDebugLogging();
+        updateAppOverlays();
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
             public void handleOnBackPressed() {
@@ -1003,7 +1012,6 @@ public class MainActivity extends AppCompatActivity {
             }
         });
         registerMediaCommandReceiver();
-        settingsButton.setVisibility(View.VISIBLE);
         requestAppPermissions();
 
         String target = urlFromIntent(getIntent());
@@ -1299,7 +1307,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void updateDebugLogging() {
-        debugLogButton.setVisibility(Logger.isEnabled() ? View.VISIBLE : View.GONE);
+        updateDebugShortcut();
         updateGestureLogging();
         if (playbackDiagnosticsScriptHandler != null) {
             playbackDiagnosticsScriptHandler.remove();
@@ -1322,7 +1330,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void updateKidModeScript() {
-        kidModeHomeButton.setVisibility(isKidModeEnabled() ? View.VISIBLE : View.GONE);
+        updateKidModeHomeButtons();
         if (kidModeScriptHandler != null) {
             kidModeScriptHandler.remove();
             kidModeScriptHandler = null;
@@ -1343,6 +1351,31 @@ public class MainActivity extends AppCompatActivity {
 
     private boolean isDesktopMode() {
         return preferences.getBoolean(KEY_DESKTOP_MODE, false);
+    }
+
+    private boolean appOverlaysDisabled() {
+        return preferences.getBoolean(KEY_DISABLE_APP_OVERLAYS, false);
+    }
+
+    private void updateAppOverlays() {
+        boolean disabled = appOverlaysDisabled();
+        settingsButton.setHiddenByPreference(disabled);
+        nonOverlayControls.setVisibility(disabled ? View.VISIBLE : View.GONE);
+        updateKidModeHomeButtons();
+        updateDebugShortcut();
+        updateStatsOverlay();
+    }
+
+    private void updateKidModeHomeButtons() {
+        boolean kidMode = isKidModeEnabled();
+        boolean disabled = appOverlaysDisabled();
+        kidModeHomeButton.setVisibility(kidMode && !disabled ? View.VISIBLE : View.GONE);
+        nonOverlayHomeButton.setVisibility(kidMode && disabled ? View.VISIBLE : View.GONE);
+    }
+
+    private void updateDebugShortcut() {
+        debugLogButton.setVisibility(Logger.isEnabled() && !appOverlaysDisabled()
+                ? View.VISIBLE : View.GONE);
     }
 
     private boolean isShowVideoThumbnailDefault() {
@@ -1440,6 +1473,14 @@ public class MainActivity extends AppCompatActivity {
             }
         });
 
+        Switch overlaysSwitch = content.findViewById(R.id.disable_app_overlays_switch);
+        overlaysSwitch.setChecked(appOverlaysDisabled());
+        overlaysSwitch.setOnCheckedChangeListener((button, checked) -> {
+            preferences.edit().putBoolean(KEY_DISABLE_APP_OVERLAYS, checked).apply();
+            Logger.event(TAG, "Disable app overlays preference changed: " + checked);
+            updateAppOverlays();
+        });
+
         TextView blockElementsButton = content.findViewById(R.id.block_page_elements_button);
         View blockElementsSettings = content.findViewById(R.id.block_page_elements_settings);
         setBlockElementsExpanded(blockElementsButton, blockElementsSettings, false);
@@ -1519,7 +1560,7 @@ public class MainActivity extends AppCompatActivity {
         statsSwitch.setChecked(preferences.getBoolean(KEY_STATS_FOR_NERDS, false));
         statsSwitch.setOnCheckedChangeListener((button, checked) -> {
             preferences.edit().putBoolean(KEY_STATS_FOR_NERDS, checked).apply();
-            setStatsForNerdsEnabled(checked);
+            updateStatsOverlay();
         });
 
         ScrollView scrollView = new ScrollView(this);
@@ -1749,7 +1790,8 @@ public class MainActivity extends AppCompatActivity {
         return field;
     }
 
-    private void setStatsForNerdsEnabled(boolean enabled) {
+    private void updateStatsOverlay() {
+        boolean enabled = !appOverlaysDisabled() && preferences.getBoolean(KEY_STATS_FOR_NERDS, false);
         statsOverlay.setVisibility(enabled ? View.VISIBLE : View.GONE);
         statsMonitor.setEnabled(enabled);
     }
